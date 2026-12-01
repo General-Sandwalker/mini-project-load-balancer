@@ -1,0 +1,49 @@
+services:
+  # ------------------------------------------------------------------
+  # Backend web server 1 (not exposed to the host).
+  # ------------------------------------------------------------------
+  apache1:
+    image: httpd:latest
+    container_name: apache1
+    volumes:
+      - ./apache1/html:/usr/local/apache2/htdocs/
+    networks:
+      - app_network
+
+  # ------------------------------------------------------------------
+  # Backend web server 2 (not exposed to the host).
+  # ------------------------------------------------------------------
+  apache2:
+    image: httpd:latest
+    container_name: apache2
+    volumes:
+      - ./apache2/html:/usr/local/apache2/htdocs/
+    networks:
+      - app_network
+
+  # ------------------------------------------------------------------
+  # Reverse proxy / load balancer (the only service exposed to the host).
+  # ------------------------------------------------------------------
+  nginx:
+    image: nginx:latest
+    container_name: nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - apache1
+      - apache2
+    networks:
+      - app_network
+
+# ----------------------------------------------------------------------
+# Custom bridge network: Apache containers are reachable by name
+# (apache1, apache2) from Nginx, but not from the outside world.
+# ----------------------------------------------------------------------
+networks:
+  app_network:
+    driver: bridge
